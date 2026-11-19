@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompts de IA — Metodología PRESUME (ARU)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --aru-purple: #910181; --aru-orange: #e56112; --aru-teal: #3cb0af; --aru-yellow: #ffd105;
+      --bg: #f8f9fb; --text: #1f2430; --muted: #5a6475; --border: #dce1e8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Proxima Nova', 'Montserrat', sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
+    header { background: #fff; border-bottom: 3px solid var(--aru-purple); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .pill { background: var(--aru-purple); color: #fff; font-weight: 800; font-size: 0.8rem; padding: 6px 12px; border-radius: 6px; border-bottom: 3px solid var(--aru-yellow); }
+    .container { max-width: 920px; margin: 28px auto; padding: 0 20px 48px; }
+    h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .lead { color: var(--muted); margin-bottom: 24px; font-size: 0.94rem; }
+    .card { background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--aru-teal); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .step-badge { background: var(--aru-purple); color: #fff; font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 4px; text-transform: uppercase; }
+    .card h2 { font-size: 1.05rem; font-weight: 800; margin-top: 4px; }
+    .card p.desc { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; }
+    pre { background: #f3f5f8; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; font-family: inherit; font-size: 0.83rem; color: #242933; }
+    .btn-copy { background: var(--aru-purple); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
+    .btn-copy.copied { background: var(--aru-teal); }
+    a.back { color: var(--aru-purple); font-weight: 700; text-decoration: none; font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span class="pill">ARU · PRESUME</span>
+      <strong>Tips de Aplicación con Inteligencia Artificial (Pasos 1 al 6)</strong>
+    </div>
+    <a class="back" href="index.html">← Volver al Visor Territorial</a>
+  </header>
+  <main class="container">
+    <h1>Banco de Prompts para Equipos Municipales</h1>
+    <p class="lead">Copia cada instrucción en un clic, reemplaza los textos entre corchetes <code>[...]</code> con los datos de tu Prediagnóstico Municipal y pégala en tu herramienta de inteligencia artificial.</p>
+
+    <article class="card">
+      <div class="card-head">
+        <div><span class="step-badge">Paso 1</span><h2>Análisis del prediagnóstico municipal</h2></div>
+        <button class="btn-copy" onclick="copyPrompt(this, 'p1')">Copiar prompt</button>
+      </div>
+      <p class="desc">Traduce las brechas donde tu municipio resalta frente al promedio estatal en criterios preliminares de priorización.</p>
+      <pre id="p1">Actúa como especialista en planeación territorial y gestión pública municipal en México. En el reporte de prediagnóstico PRESUME del municipio de [municipio y entidad federativa], las gráficas comparativas donde el municipio resalta en amarillo frente al promedio estatal muestran rezagos prioritarios en: 1) [indicador 1 y valores comparados], 2) [indicador 2 y valores comparados] y 3) [indicador 3 y valores comparados]. Asimismo, en los mapas del prediagnóstico se aprecia que estas carencias se concentran en [patrón espacial observado: cabecera, periferia urbana, corredor específico o localidades rurales]. Explica cómo se relacionan estos tres rezagos en el territorio y sugiere 3 líneas prioritarias de intervención dentro de las atribuciones municipales. Reglas estrictas: utiliza únicamente los datos aquí proporcionados; no inventes cifras censales, proyecciones demográficas ni normativa local, y señala explícitamente qué supuestos territoriales deben corroborarse con las áreas técnicas del Ayuntamiento. Entrega la respuesta en una tabla de cuatro columnas: Línea prioritaria, Indicadores que articula, Zona sugerida de atención y Aspecto por verificar en el municipio.</pre>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div><span class="step-badge">Paso 2</span><h2>Verificación del entorno al georreferenciar</h2></div>
+        <button class="btn-copy" onclick="copyPrompt(this, 'p2')">Copiar prompt</button>
+      </div>
+      <p class="desc">Genera una lista práctica de verificación en campo antes de fijar el pin o polígono definitivo del proyecto.</p>
+      <pre id="p2">Actúa como especialista en diseño urbano, accesibilidad y gestión integral de riesgos a escala local. El Ayuntamiento de [municipio y entidad federativa] registrará en la plataforma PRESUME el proyecto [nombre y tipo de obra] mediante [selección de colonia o AGEB precargada / pin puntual en mapa] en [nombre de la colonia, barrio o localidad], cuyo entorno es [urbano consolidado / periférico en expansión / localidad rural] y presenta las siguientes condiciones observadas: [mencionar pendientes, cauces o zonas inundables, vialidades de alto flujo, escuelas, centros comunitarios o predios baldíos cercanos]. Elabora una lista práctica de verificación en campo para revisar el área de influencia inmediata (radio de 10 a 15 minutos a pie en zona urbana o acceso comunitario principal en localidad rural) antes de fijar la ubicación definitiva en el mapa. Reglas estrictas: no asumas conocer la cartografía real del sitio ni inventes nombres de calles, arroyos, equipamientos o reglamentos; basa tus criterios únicamente en los datos descritos y marca cada punto como elemento por constatar en visita técnica. Organiza la salida en 3 apartados de máximo 3 puntos cada uno: 1) Accesibilidad y seguridad peatonal, 2) Riesgos físicos o ambientales del emplazamiento, y 3) Criterios para precisar el pin o polígono en beneficio de la población usuaria.</pre>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div><span class="step-badge">Paso 3</span><h2>Redacción de la Cadena de Valor Público</h2></div>
+        <button class="btn-copy" onclick="copyPrompt(this, 'p3')">Copiar prompt</button>
+      </div>
+      <p class="desc">Transforma un listado de conceptos constructivos en los tres apartados de Marco Lógico (Problemática, Producto y Resultado).</p>
+      <pre id="p3">Actúa como especialista en planeación e inversión pública municipal con dominio del enfoque de Cadena de Valor Público de la SHCP. Redacta la justificación técnica de un proyecto para su captura en la plataforma PRESUME a partir de estos datos: acción constructiva prevista: [componentes físicos y magnitud aproximada de la obra]; ubicación: [colonia, AGEB o localidad]; rezago o afectación detectada: [describir la necesidad actual y, solo si se dispone del dato, el indicador del prediagnóstico o registro municipal]; población objetivo estimada: [cifra oficial disponible o escribir "pendiente de cuantificar"]. Desarrolla exactamente los tres campos requeridos: 1) Problemática (condición negativa concreta que enfrenta hoy la comunidad, evitando redactarla como simple ausencia de obra), 2) Producto (bien o infraestructura pública integral que entregará el Ayuntamiento), y 3) Resultado e Impacto (cambio verificable en el bienestar cotidiano y territorial). Reglas estrictas: no inventes estadísticas oficiales, tasas porcentuales de reducción ni lineamientos normativos no proporcionados; donde falte una línea base o meta cuantitativa, inserta el marcador [dato por validar por el área ejecutora]. Entrega cada apartado en un párrafo de máximo 65 palabras listo para copiarse en la plataforma y añade al cierre un renglón titulado "Indicador local sugerido de medición antes y después".</pre>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div><span class="step-badge">Paso 4</span><h2>Contraste preventivo en las 7 dimensiones</h2></div>
+        <button class="btn-copy" onclick="copyPrompt(this, 'p4')">Copiar prompt</button>
+      </div>
+      <p class="desc">Detecta impactos negativos involuntarios y sugiere adecuaciones de bajo costo antes de completar la autoevaluación.</p>
+      <pre id="p4">Asume el rol de equipo revisor técnico de proyectos municipales bajo las siete dimensiones de la metodología PRESUME: 1) Patrimonio, 2) Riesgos, 3) Ecosistema, 4) Servicios e Infraestructura, 5) Uso de Suelo, 6) Movilidad y 7) Economía. Revisa la siguiente propuesta antes de completar su autoevaluación rápida en línea: nombre y tipo de intervención: [descripción general de la obra]; contexto territorial: [centro histórico, zona urbana consolidada, periferia o localidad rural]; componentes constructivos previstos hasta ahora: [listar conceptos principales]; fuente tentativa de financiamiento: [ej. FAISMUN, FORTAMUN, recursos propios o programa estatal]. Analiza cómo incide la propuesta en cada una de las 7 dimensiones, señalando posibles efectos negativos involuntarios y recomendando una adecuación complementaria de diseño de bajo costo que amplíe sus beneficios sin elevar sustancialmente el presupuesto. Reglas estrictas: no inventes precios unitarios, montos de mercado ni reglas de operación presupuestales; formula recomendaciones técnicas generales e indica qué adecuaciones requieren dictamen de factibilidad de Obras Públicas o Protección Civil municipal. Entrega el resultado en una tabla de 7 filas (una por dimensión PRESUME) con tres columnas: Dimensión, Riesgo o vacío detectado y Adecuación de bajo costo por valorar.</pre>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div><span class="step-badge">Paso 5</span><h2>Preparación de ajustes y asesoría uno a uno</h2></div>
+        <button class="btn-copy" onclick="copyPrompt(this, 'p5')">Copiar prompt</button>
+      </div>
+      <p class="desc">Prepara opciones realistas de rediseño y mantenimiento cuando una propuesta obtiene resultado Amarillo o Rojo.</p>
+      <pre id="p5">Actúa como especialista en infraestructura urbana sostenible y gestión operativa de servicios municipales. El proyecto municipal [nombre y tipo de obra] obtuvo resultado [Amarillo / Rojo] en la evaluación automática de la plataforma PRESUME debido a las siguientes alertas u observaciones: [transcribir las observaciones arrojadas por la plataforma y las dimensiones señaladas]. La capacidad actual del Ayuntamiento para operar y conservar la obra consiste en: [indicar área municipal responsable, cuadrillas o recursos ordinarios disponibles y limitaciones operativas conocidas]. Con base en esta información, propón ajustes puntuales al alcance físico para atender cada alerta, plantea un esquema realista de operación y mantenimiento cotidiano acorde con la capacidad declarada, y redacta 3 preguntas técnicas concretas para trabajar durante la sesión de asesoría uno a uno con el equipo de ARU. Reglas estrictas: no sugieras crear fideicomisos, nuevos cobros municipales ni acudir a fondos federales o internacionales no confirmados en este mensaje; circunscribe el mantenimiento a mecanismos ordinarios (selección de materiales durables, programación de gasto corriente o corresponsabilidad vecinal simple) y señala todo ajuste físico como propuesta sujeta a validación de ingeniería. Estructura la respuesta en tres bloques breves: 1) Ajustes de diseño por alerta recibida, 2) Esquema viable de operación y mantenimiento municipal, y 3) Preguntas clave para la asesoría con ARU.</pre>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div><span class="step-badge">Paso 6</span><h2>Nota ejecutiva para Cabildo o financiadores</h2></div>
+        <button class="btn-copy" onclick="copyPrompt(this, 'p6')">Copiar prompt</button>
+      </div>
+      <p class="desc">Sintetiza la cartera priorizada del Libro Blanco Territorial en una nota ejecutiva de una cuartilla.</p>
+      <pre id="p6">Actúa como especialista en comunicación gubernamental y gestión de cartera de inversión para gobiernos locales en México. Con base en el Libro Blanco Territorial del municipio de [municipio y entidad federativa], integrado mediante la metodología PRESUME, redacta una nota ejecutiva de una cuartilla dirigida a [seleccionar audiencia: integrantes del Cabildo / dependencia estatal / banca de desarrollo o agencia de cooperación]. La cartera priorizada comprende: [enlistar de 1 a 5 proyectos indicando ubicación, resultado en semáforo PRESUME, brecha del prediagnóstico que atienden y monto estimado si ya se cuenta con él]. Los servicios o atribuciones municipales involucrados son: [ej. agua potable, drenaje, alumbrado público, calles, parques o equipamiento comunitario]. Articula el sustento diagnóstico de la cartera, su coherencia territorial y los beneficios públicos esperados según el interés de la audiencia seleccionada. Reglas estrictas: utiliza exclusivamente los datos, calificaciones y montos incluidos en esta instrucción; no inventes indicadores financieros como TIR o VPN, estadísticas externas ni fracciones legales no verificadas (si aludes al Artículo 115 constitucional, vincúlalo únicamente con los servicios públicos municipales declarados arriba), e inserta el marcador [dato presupuestal o técnico por confirmar] donde falte información oficial. Entrega un texto ejecutivo de máximo 350 palabras en 4 secciones: 1) Diagnóstico y criterio de priorización, 2) Resumen tabular de proyectos seleccionados, 3) Viabilidad operativa y competencia municipal, y 4) Punto de acuerdo o gestión solicitada.</pre>
+    </article>
+  </main>
+  <script>
+    function copyPrompt(btn, id) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        btn.textContent = '¡Copiado!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copiar prompt'; btn.classList.remove('copied'); }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
