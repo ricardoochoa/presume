@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visor Territorial PRESUME — ARU / IPLANEG Guanajuato</title>
+  <title>Herramienta de autoevaluación PRESUME — ARU / IPLANEG Guanajuato</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -404,7 +404,7 @@
     <div class="brand">
       <div class="brand-pill">ARU · PRESUME</div>
       <div>
-        <div class="brand-title">Registro Territorial de Proyectos Municipales</div>
+        <div class="brand-title">Herramienta de autoevaluación PRESUME</div>
         <div class="brand-sub">Prototipo interactivo · Guanajuato</div>
       </div>
     </div>
@@ -419,7 +419,7 @@
       <button type="button" class="step-chip active" data-step="1" onclick="goToStep(1)">1. Proyecto</button>
       <button type="button" class="step-chip" data-step="2" onclick="goToStep(2)">2. Ubicación</button>
       <button type="button" class="step-chip" data-step="3" onclick="goToStep(3)">3. Justificación</button>
-      <button type="button" class="step-chip" data-step="4" onclick="goToStep(4)">4. 7 Dimensiones y Descarga</button>
+      <button type="button" class="step-chip" data-step="4" onclick="goToStep(4)">4. Impactos</button>
     </div>
   </header>
 
@@ -446,15 +446,15 @@
           </div>
 
           <div class="field-group">
-            <label for="projTipologia">Tipo de obra (define el radio automático de análisis)</label>
+            <label for="projTipologia">Tipos de proyecto (define el radio automático de análisis)</label>
             <select id="projTipologia" onchange="onTipologiaChange()">
-              <option value="espacio_publico_parque">Espacio público, parque o plaza (radio 400 m)</option>
-              <option value="agua_drenaje_saneamiento">Agua potable, drenaje o saneamiento (radio 600 m)</option>
-              <option value="movilidad_calles_ciclovia">Movilidad, banquetas, calles o ciclovía (radio 500 m)</option>
-              <option value="equipamiento_cultura_educacion_salud_cuidados">Equipamiento: cultura, salud, educación o cuidados (radio 800 m)</option>
-              <option value="patrimonio_imagen_turismo">Patrimonio, imagen urbana o turismo (radio 300 m)</option>
-              <option value="residuos_infraestructura_verde_riesgos">Residuos, infraestructura verde o riesgos (radio 500 m)</option>
-              <option value="infraestructura_productiva_mercado_corredor">Mercado, comercio o corredor productivo (radio 800 m)</option>
+              <option value="espacio_publico_parque">Espacios públicos y parques (radio 400 m)</option>
+              <option value="agua_drenaje_saneamiento">Agua y saneamiento (radio 600 m)</option>
+              <option value="movilidad_calles_ciclovia">Movilidad y vialidad (radio 500 m)</option>
+              <option value="equipamiento_cultura_educacion_salud_cuidados">Equipamientos municipales (radio 800 m)</option>
+              <option value="patrimonio_imagen_turismo">Seguridad, gestión integral de riesgos, patrimonio y orden urbano (radio 300 m)</option>
+              <option value="residuos_infraestructura_verde_riesgos">Residuos, infraestructura verde y zonas ecológicas (radio 500 m)</option>
+              <option value="infraestructura_productiva_mercado_corredor">Mercados, abasto y corredores productivos (radio 800 m)</option>
             </select>
           </div>
 
