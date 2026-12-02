@@ -4,7 +4,9 @@ Repositorio público de apoyo al curso de capacitación municipal de la **Metodo
 
 ## Contenido del sitio (GitHub Pages)
 
-* **`index.html`**: Visor territorial interactivo paso a paso para georreferenciar proyectos municipales (1 clic por localidad/AGEB, múltiples puntos editables, dibujo de polígono o importación masiva de archivos `.csv` / `.geojson`) y exportar el expediente `.json`.
+* **`index.html`**: Visor territorial interactivo paso a paso para georreferenciar proyectos municipales (1 clic por localidad/AGEB, múltiples puntos editables, trazo de líneas/corredores, dibujo de polígonos o importación masiva de `.csv` / `.geojson`), cargar expedientes `.json` previos para editarlos y exportar el expediente `.json` con la cadena de valor público y la autoevaluación justificada en las 7 dimensiones PRESUME.
+  * **Flujo por etapas (Coursebox):** Por defecto inicia en modo de 2 pasos (`?etapa=geo`) para entregar solo la georreferenciación (`_geo.json`). Para completar la justificación y las 7 dimensiones con texto explicativo (`_completo.json`), se puede activar el modo de 4 pasos desde el botón superior o abriendo con `?etapa=completa`.
+  * **Continuidad entre etapas:** El botón **Cargar expediente (.json)** restaura municipio, datos básicos, geometrías (incluyendo puntos, líneas y polígonos) y respuestas previas.
 * **`docs/manual_presume_2026.pdf`**: Booklet oficial *PRESUME: Metodología para evaluar el impacto territorial de proyectos estratégicos. Manual para gobiernos locales*.
 * **`prompts.html`**: Banco interactivo con los **6 Tips de aplicación con Inteligencia Artificial** del manual, listos para copiar en un clic.
 * **`presentacion.html`**: Presentación ejecutiva en *Reveal.js* sobre la metodología, las 7 dimensiones y los 6 pasos.
