@@ -314,6 +314,7 @@
     }
 
     .dim-card label { font-size: 0.8rem; margin-bottom: 6px; }
+    .dim-card textarea { margin-top: 8px; min-height: 54px; font-size: 0.8rem; }
 
     .dim-tag {
       display: inline-block;
@@ -413,6 +414,9 @@
       <a href="docs/manual_presume_2026.pdf" target="_blank" style="font-size:0.76rem; font-weight:700; color:#910181; text-decoration:none; padding:5px 9px; border:1px solid #910181; border-radius:6px;">Manual PDF</a>
       <a href="prompts.html" target="_blank" style="font-size:0.76rem; font-weight:700; color:#135453; text-decoration:none; padding:5px 9px; border:1px solid #3cb0af; border-radius:6px; background:#ebf8f8;">Prompts IA</a>
       <a href="presentacion.html" target="_blank" style="font-size:0.76rem; font-weight:700; color:#9e3d05; text-decoration:none; padding:5px 9px; border:1px solid #e56112; border-radius:6px; background:#fef2eb;">Presentación</a>
+      <button type="button" class="btn btn-sm btn-teal" onclick="document.getElementById('expedienteImport').click()">Cargar expediente (.json)</button>
+      <input type="file" id="expedienteImport" accept=".json" onchange="handleExpedienteFile(event)" style="display:none;" />
+      <button type="button" class="btn btn-sm" id="btnStageToggle" onclick="toggleStageMode()" style="border-color:#910181; color:#910181;">Etapa 2: Solo ubicación (activar Etapa 3)</button>
     </div>
 
     <div class="stepper" id="stepper">
@@ -428,7 +432,7 @@
       <div class="wizard-body">
         <!-- PASO 1 (SIN MAPA) -->
         <section class="step-section active" id="step-1">
-          <span class="step-kicker">Paso 1 de 4 · Datos básicos</span>
+          <span class="step-kicker" id="step1Kicker">Paso 1 de 4 · Datos básicos</span>
           <h2>Selecciona tu municipio y nombra el proyecto</h2>
           <p class="step-desc">Primero define los datos generales. En el siguiente paso se abrirá el mapa interactivo para que indiques dónde se ubica la obra.</p>
 
@@ -471,9 +475,9 @@
 
         <!-- PASO 2 (CON MAPA INTERACTIVO) -->
         <section class="step-section" id="step-2">
-          <span class="step-kicker">Paso 2 de 4 · Ubicación</span>
+          <span class="step-kicker" id="step2Kicker">Paso 2 de 4 · Ubicación</span>
           <h2>¿Dónde se ubicará el proyecto?</h2>
-          <p class="step-desc">Elige la modalidad que mejor describa tu obra (una sede, múltiples sedes, polígono o carga masiva).</p>
+          <p class="step-desc">Elige la modalidad que mejor describa tu obra (una sede, múltiples sedes, línea/corredor, polígono o carga masiva).</p>
 
           <div class="mode-cards">
             <button type="button" class="mode-card selected" id="mode-ageb" onclick="setCaptureMode('ageb_or_locality')">
@@ -490,15 +494,22 @@
                 <div class="mode-sub">Haz clic para agregar sedes (ej. 10 centros culturales). Puedes borrar cualquiera.</div>
               </div>
             </button>
-            <button type="button" class="mode-card" id="mode-poly" onclick="setCaptureMode('polygon')">
+            <button type="button" class="mode-card" id="mode-line" onclick="setCaptureMode('line')">
               <div class="mode-badge">C</div>
+              <div>
+                <div class="mode-title">Trazar una línea o corredor en el mapa</div>
+                <div class="mode-sub">Ideal para calles, ciclovías, redes de agua/drenaje o corredores. Haz clic por cada vértice.</div>
+              </div>
+            </button>
+            <button type="button" class="mode-card" id="mode-poly" onclick="setCaptureMode('polygon')">
+              <div class="mode-badge">D</div>
               <div>
                 <div class="mode-title">Dibujar el polígono del proyecto</div>
                 <div class="mode-sub">Verás cada punto y línea desde el primer clic hasta cerrar el área.</div>
               </div>
             </button>
             <button type="button" class="mode-card" id="mode-import" onclick="setCaptureMode('import_file')">
-              <div class="mode-badge">D</div>
+              <div class="mode-badge">E</div>
               <div>
                 <div class="mode-title">Importar archivo CSV o GeoJSON (100+ puntos)</div>
                 <div class="mode-sub">Sube una tabla con coordenadas (lat, lon) o un archivo GeoJSON.</div>
@@ -521,13 +532,19 @@
             <div class="points-list" id="pointsList"></div>
           </div>
 
-          <!-- Panel Modo C -->
+          <!-- Panel Modo C (Línea) -->
+          <div id="box-line-tools" style="display:none; gap:8px; margin-bottom:10px;">
+            <button type="button" class="btn btn-sm btn-orange" onclick="undoLastLineVertex()">Deshacer último vértice</button>
+            <button type="button" class="btn btn-sm" onclick="clearLine()">Limpiar línea</button>
+          </div>
+
+          <!-- Panel Modo D (Polígono) -->
           <div id="box-poly-tools" style="display:none; gap:8px; margin-bottom:10px;">
             <button type="button" class="btn btn-sm btn-orange" onclick="undoLastVertex()">Deshacer último clic</button>
             <button type="button" class="btn btn-sm" onclick="clearPolygon()">Limpiar polígono</button>
           </div>
 
-          <!-- Panel Modo D -->
+          <!-- Panel Modo E (Importar) -->
           <div id="box-import-tools" style="display:none; margin-bottom:10px;">
             <div class="upload-box">
               <p style="margin-bottom:8px;"><strong>Selecciona un archivo .csv o .geojson</strong></p>
@@ -540,6 +557,13 @@
 
           <div class="geo-status" id="geoStatus">
             Ubicación lista: se utilizará la referencia seleccionada.
+          </div>
+
+          <div id="geoStageActions" style="display:none; margin-top:12px;">
+            <button type="button" class="btn btn-primary btn-block" onclick="downloadExpediente('geo')">
+              Descargar georreferencia (.json) para Coursebox
+            </button>
+            <div id="downloadMsgGeo" class="geo-status" style="display:none;"></div>
           </div>
         </section>
 
@@ -575,68 +599,82 @@
           <div class="dim-card">
             <label><span class="dim-tag">P</span>Patrimonio e imagen urbana</label>
             <select id="dimP">
+              <option value="">Selecciona una opción...</option>
               <option value="mejora">Protege, restaura o mejora la imagen urbana y el patrimonio local</option>
               <option value="neutro">Es compatible y respeta el entorno</option>
               <option value="riesgo">Plantea demoliciones o cambios mayores sin visto bueno patrimonial</option>
             </select>
+            <textarea id="dimPJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. criterios patrimoniales, entorno o vistos buenos)..."></textarea>
           </div>
 
           <div class="dim-card">
             <label><span class="dim-tag">R</span>Riesgos y seguridad física</label>
             <select id="dimR">
+              <option value="">Selecciona una opción...</option>
               <option value="mitiga">Incluye manejo pluvial, estabilización o prevención de riesgos</option>
               <option value="seguro">Está en zona segura fuera de cauces y laderas inestables</option>
               <option value="riesgo">Colinda con arroyo o ladera sin obras de mitigación</option>
             </select>
+            <textarea id="dimRJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. condiciones del terreno u obras de mitigación)..."></textarea>
           </div>
 
           <div class="dim-card">
             <label><span class="dim-tag">E</span>Ecosistema y arbolado</label>
             <select id="dimE">
+              <option value="">Selecciona una opción...</option>
               <option value="regenera">Conserva arbolado sano, suma especies nativas o suelo permeable</option>
               <option value="neutro">Respeta áreas verdes existentes sin ampliar cobertura</option>
               <option value="riesgo">Requiere tala de arbolado o pavimentación totalmente impermeable</option>
             </select>
+            <textarea id="dimEJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. manejo de arbolado, especies nativas o permeabilidad)..."></textarea>
           </div>
 
           <div class="dim-card">
             <label><span class="dim-tag">S</span>Servicios e infraestructura</label>
             <select id="dimS">
+              <option value="">Selecciona una opción...</option>
               <option value="prioritario">Atiende rezago prioritario con factibilidad o ecotecnias autónomas</option>
               <option value="consolidado">Se ubica en zona con servicios consolidados</option>
               <option value="sin_factibilidad">Requiere extender redes fuera de la mancha urbana sin factibilidad</option>
             </select>
+            <textarea id="dimSJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. factibilidad de agua/drenaje o ecotecnias)..."></textarea>
           </div>
 
           <div class="dim-card">
             <label><span class="dim-tag">U</span>Uso de suelo</label>
             <select id="dimU">
+              <option value="">Selecciona una opción...</option>
               <option value="intrarurbano">Rehabilita espacio público, baldío o inmueble dentro de la localidad</option>
               <option value="nuevo_urbano">Predio nuevo dentro de la mancha urbana consolidada</option>
               <option value="periferia">Se ubica en periferia desconectada o suelo agrícola</option>
             </select>
+            <textarea id="dimUJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. ubicación intraurbana o compatibilidad de uso)..."></textarea>
           </div>
 
           <div class="dim-card">
             <label><span class="dim-tag">M</span>Movilidad y accesibilidad</label>
             <select id="dimM">
+              <option value="">Selecciona una opción...</option>
               <option value="activa">Prioriza peatones, rampas universales, ciclovía o transporte público</option>
               <option value="mixta">Mejora vialidad mixta incluyendo banquetas seguras</option>
               <option value="auto">Enfoque exclusivo para vehículos privados sin banquetas</option>
             </select>
+            <textarea id="dimMJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. banquetas, accesibilidad universal o ciclovía)..."></textarea>
           </div>
 
           <div class="dim-card">
             <label><span class="dim-tag">E</span>Economía y mantenimiento</label>
             <select id="dimEco">
+              <option value="">Selecciona una opción...</option>
               <option value="asegurado">Tiene área municipal responsable y gasto corriente de mantenimiento</option>
               <option value="mixto">Mantenimiento compartido municipio-comunidad</option>
               <option value="pendiente">Aún no cuenta con esquema de operación y mantenimiento</option>
             </select>
+            <textarea id="dimEcoJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. área responsable o presupuesto operativo)..."></textarea>
           </div>
 
-          <button type="button" class="btn btn-primary btn-block" onclick="downloadExpediente()">
-            Descargar Expediente (.json) para Google Classroom
+          <button type="button" class="btn btn-primary btn-block" onclick="downloadExpediente('completa')">
+            Descargar Expediente (.json)
           </button>
           <button type="button" class="btn btn-teal btn-block" onclick="copySummaryToClipboard()">
             Copiar resumen de texto al portapapeles
@@ -658,7 +696,7 @@
       </div>
       <div id="map"></div>
       <div class="map-legend">
-        <div class="leg-item"><span class="dot" style="background:#910181;"></span>Tu proyecto (sedes / vértices / polígono)</div>
+        <div class="leg-item"><span class="dot" style="background:#910181;"></span>Tu proyecto (sedes / línea / polígono)</div>
         <div class="leg-item"><span class="dot" style="background:#3cb0af;"></span>Radio de impacto territorial</div>
         <div class="leg-item"><span class="dot" style="background:#ffd105; border:1px solid #b59000;"></span>AGEB con prioridad alta</div>
         <div class="leg-item"><span class="dot" style="background:#e56112;"></span>Patrimonio INAH / UNESCO</div>
@@ -682,12 +720,14 @@
 
     const BUNDLE = window.__PRESUME_EMBEDDED_BUNDLE__;
     let currentStep = 1;
+    let stageMode = 'geo';
     let captureMode = 'ageb_or_locality';
     let currentMun = null;
     let currentDetail = null;
     let selectedLon = -100.747;
     let selectedLat = 20.925;
     let pointsList = [];
+    let lineVertices = [];
     let polygonVertices = [];
     let importedGeoJSON = null;
     let map = null;
@@ -741,6 +781,9 @@
         map.addSource('line-draft-src', { type: 'geojson', data: emptyFC() });
         map.addLayer({ id: 'line-draft', type: 'line', source: 'line-draft-src', paint: { 'line-color': '#910181', 'line-width': 3, 'line-dasharray': [2, 1.5] } });
 
+        map.addSource('line-src', { type: 'geojson', data: emptyFC() });
+        map.addLayer({ id: 'line-layer', type: 'line', source: 'line-src', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#910181', 'line-width': 3.5 } });
+
         map.addSource('pts-src', { type: 'geojson', data: emptyFC() });
         map.addLayer({
           id: 'pts-layer',
@@ -760,11 +803,18 @@
           pointsList.push({ name: `Punto ${pointsList.length + 1}`, lon: lng, lat: lat });
           renderPointsList();
           renderPointsOnMap();
+        } else if (captureMode === 'line') {
+          lineVertices.push([lng, lat]);
+          updateLineGeometry();
         } else if (captureMode === 'polygon') {
           polygonVertices.push([lng, lat]);
           updatePolygonGeometry();
         }
       });
+
+      const params = new URLSearchParams(window.location.search);
+      const etapaParam = (params.get('etapa') || '').toLowerCase();
+      setStageMode(etapaParam === 'completa' ? 'completa' : 'geo');
 
       onMunicipalityChange();
     }
@@ -816,6 +866,7 @@
       selectedLon = currentMun.lon;
       selectedLat = currentMun.lat;
       pointsList = [];
+      lineVertices = [];
       polygonVertices = [];
       importedGeoJSON = null;
       renderPointsList();
@@ -825,18 +876,20 @@
 
     function onTipologiaChange() {
       if (captureMode === 'polygon') updatePolygonGeometry();
+      else if (captureMode === 'line') updateLineGeometry();
       else if (captureMode === 'point_buffer' || captureMode === 'import_file') renderPointsOnMap();
       else updateSinglePointOnMap();
     }
 
     function setCaptureMode(mode) {
       captureMode = mode;
-      ['ageb', 'point', 'poly', 'import'].forEach(k => document.getElementById(`mode-${k}`).classList.remove('selected'));
-      const keyMap = { ageb_or_locality: 'ageb', point_buffer: 'point', polygon: 'poly', import_file: 'import' };
+      ['ageb', 'point', 'line', 'poly', 'import'].forEach(k => document.getElementById(`mode-${k}`).classList.remove('selected'));
+      const keyMap = { ageb_or_locality: 'ageb', point_buffer: 'point', line: 'line', polygon: 'poly', import_file: 'import' };
       document.getElementById(`mode-${keyMap[mode]}`).classList.add('selected');
 
       document.getElementById('box-ageb').style.display = mode === 'ageb_or_locality' ? 'block' : 'none';
       document.getElementById('box-point-tools').style.display = mode === 'point_buffer' ? 'block' : 'none';
+      document.getElementById('box-line-tools').style.display = mode === 'line' ? 'flex' : 'none';
       document.getElementById('box-poly-tools').style.display = mode === 'polygon' ? 'flex' : 'none';
       document.getElementById('box-import-tools').style.display = mode === 'import_file' ? 'block' : 'none';
 
@@ -848,11 +901,14 @@
         banner.innerHTML = '<strong>Modo B:</strong> Haz clic en el mapa para agregar <strong>uno o varios puntos</strong> (puedes borrarlos en la lista).';
         renderPointsList();
         renderPointsOnMap();
+      } else if (mode === 'line') {
+        banner.innerHTML = '<strong>Modo C:</strong> Haz clic en el mapa para trazar <strong>una línea o corredor</strong> (ej. calle, ciclovía o red).';
+        updateLineGeometry();
       } else if (mode === 'polygon') {
-        banner.innerHTML = '<strong>Modo C:</strong> Haz clic en el mapa; verás cada vértice y línea desde el primer clic.';
+        banner.innerHTML = '<strong>Modo D:</strong> Haz clic en el mapa; verás cada vértice y línea desde el primer clic.';
         updatePolygonGeometry();
       } else {
-        banner.innerHTML = '<strong>Modo D:</strong> Sube un archivo <strong>.csv</strong> o <strong>.geojson</strong> para cargar hasta cientos de puntos al instante.';
+        banner.innerHTML = '<strong>Modo E:</strong> Sube un archivo <strong>.csv</strong> o <strong>.geojson</strong> para cargar hasta cientos de puntos al instante.';
         renderPointsOnMap();
       }
     }
@@ -890,6 +946,7 @@
         map.getSource('buffer-src').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [makeCircleCoords(selectedLon, selectedLat, rad)] } }] });
         map.getSource('poly-src').setData(emptyFC());
         map.getSource('line-draft-src').setData(emptyFC());
+        map.getSource('line-src').setData(emptyFC());
       }
       const st = document.getElementById('geoStatus');
       st.classList.remove('warn');
@@ -930,6 +987,7 @@
       if (mapLoaded) {
         map.getSource('poly-src').setData(emptyFC());
         map.getSource('line-draft-src').setData(emptyFC());
+        map.getSource('line-src').setData(emptyFC());
         map.getSource('pts-src').setData({
           type: 'FeatureCollection',
           features: pointsList.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { name: p.name } }))
@@ -955,6 +1013,7 @@
       const rad = TIPOLOGIA_RADIOS[document.getElementById('projTipologia').value] || 500;
 
       if (mapLoaded) {
+        map.getSource('line-src').setData(emptyFC());
         // Siempre dibujar los vértices desde el clic #1
         map.getSource('pts-src').setData({
           type: 'FeatureCollection',
@@ -1013,6 +1072,211 @@
     function undoLastVertex() { polygonVertices.pop(); updatePolygonGeometry(); }
     function clearPolygon() { polygonVertices = []; updatePolygonGeometry(); }
 
+    function calcLineLengthMeters(coords) {
+      if (coords.length < 2) return 0;
+      const R = 6371000;
+      let total = 0;
+      for (let i = 1; i < coords.length; i++) {
+        const [lon1, lat1] = coords[i - 1];
+        const [lon2, lat2] = coords[i];
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        total += 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+      return total;
+    }
+
+    function updateLineGeometry() {
+      const st = document.getElementById('geoStatus');
+      const rad = TIPOLOGIA_RADIOS[document.getElementById('projTipologia').value] || 500;
+
+      if (mapLoaded) {
+        map.getSource('poly-src').setData(emptyFC());
+        map.getSource('line-draft-src').setData(emptyFC());
+        map.getSource('pts-src').setData({
+          type: 'FeatureCollection',
+          features: lineVertices.map(v => ({ type: 'Feature', geometry: { type: 'Point', coordinates: v } }))
+        });
+      }
+
+      if (lineVertices.length === 0) {
+        if (mapLoaded) {
+          map.getSource('line-src').setData(emptyFC());
+          map.getSource('buffer-src').setData(emptyFC());
+        }
+        st.classList.add('warn');
+        st.textContent = 'Haz clic en el mapa para marcar el punto inicial de tu línea o corredor.';
+        return;
+      }
+
+      if (lineVertices.length === 1) {
+        if (mapLoaded) {
+          map.getSource('line-src').setData(emptyFC());
+          map.getSource('buffer-src').setData(emptyFC());
+        }
+        st.classList.add('warn');
+        st.textContent = 'Vértice 1 marcado. Haz clic en otro punto para trazar el primer tramo.';
+        return;
+      }
+
+      const cx = lineVertices.reduce((s, p) => s + p[0], 0) / lineVertices.length;
+      const cy = lineVertices.reduce((s, p) => s + p[1], 0) / lineVertices.length;
+      selectedLon = Number(cx.toFixed(6));
+      selectedLat = Number(cy.toFixed(6));
+
+      if (mapLoaded) {
+        map.getSource('line-src').setData({
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: lineVertices } }]
+        });
+        map.getSource('buffer-src').setData({
+          type: 'FeatureCollection',
+          features: lineVertices.slice(0, 200).map(v => ({
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [makeCircleCoords(v[0], v[1], rad)] }
+          }))
+        });
+      }
+
+      const lenM = calcLineLengthMeters(lineVertices);
+      const lenText = lenM >= 1000 ? `${(lenM / 1000).toFixed(2)} km` : `${Math.round(lenM)} m`;
+      st.classList.remove('warn');
+      st.textContent = `Línea trazada con ${lineVertices.length} vértices (${lenText}) · Radio de influencia: ${rad} m.`;
+    }
+
+    function undoLastLineVertex() { lineVertices.pop(); updateLineGeometry(); }
+    function clearLine() { lineVertices = []; updateLineGeometry(); }
+
+    function setStageMode(mode) {
+      stageMode = mode === 'completa' ? 'completa' : 'geo';
+      const isGeo = stageMode === 'geo';
+      document.querySelectorAll('.step-chip').forEach(c => {
+        const s = Number(c.dataset.step);
+        if (s >= 3) c.style.display = isGeo ? 'none' : 'inline-flex';
+      });
+      document.getElementById('step1Kicker').textContent = isGeo ? 'Paso 1 de 2 · Datos básicos' : 'Paso 1 de 4 · Datos básicos';
+      document.getElementById('step2Kicker').textContent = isGeo ? 'Paso 2 de 2 · Ubicación' : 'Paso 2 de 4 · Ubicación';
+      document.getElementById('geoStageActions').style.display = isGeo ? 'block' : 'none';
+      const btnToggle = document.getElementById('btnStageToggle');
+      if (btnToggle) {
+        btnToggle.textContent = isGeo ? 'Etapa 2: Solo ubicación (activar Etapa 3)' : 'Etapa 3: Modo completo activo';
+        btnToggle.style.background = isGeo ? '#ffffff' : 'var(--aru-purple-soft)';
+      }
+      if (isGeo && currentStep > 2) goToStep(2);
+      else goToStep(currentStep);
+    }
+
+    function toggleStageMode() {
+      setStageMode(stageMode === 'geo' ? 'completa' : 'geo');
+    }
+
+    function handleExpedienteFile(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          loadExpedienteJSON(data);
+        } catch (err) {
+          alert('No se pudo leer el archivo JSON del expediente: ' + err.message);
+        } finally {
+          evt.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function fitCoordsBounds(coords) {
+      if (!mapLoaded || !coords || coords.length === 0) return;
+      const bounds = new maplibregl.LngLatBounds();
+      coords.forEach(c => bounds.extend(c));
+      map.fitBounds(bounds, { padding: 60, maxZoom: 15 });
+    }
+
+    function loadExpedienteJSON(data) {
+      if (!data || !data.localizacion_espacial) {
+        alert('El archivo JSON no corresponde a un expediente PRESUME válido.');
+        return;
+      }
+      const loc = data.localizacion_espacial;
+
+      if (data.cvegeo && BUNDLE.mun_details[data.cvegeo]) {
+        document.getElementById('munSelect').value = data.cvegeo;
+        onMunicipalityChange();
+      }
+
+      document.getElementById('projName').value = data.nombre_proyecto && data.nombre_proyecto !== 'Proyecto sin título' ? data.nombre_proyecto : '';
+      if (loc.tipologia_proyecto) {
+        const tipSel = document.getElementById('projTipologia');
+        if ([...tipSel.options].some(o => o.value === loc.tipologia_proyecto)) tipSel.value = loc.tipologia_proyecto;
+      }
+      if (data.estatus_proyecto) {
+        const estSel = document.getElementById('projEstatus');
+        if ([...estSel.options].some(o => o.value === data.estatus_proyecto)) estSel.value = data.estatus_proyecto;
+      }
+
+      const mode = loc.modalidad_captura || 'ageb_or_locality';
+      if (mode === 'ageb_or_locality') {
+        const locSel = document.getElementById('locSelect');
+        if (loc.localidad_referencia) {
+          const match = [...locSel.options].find(o => o.textContent === loc.localidad_referencia);
+          if (match) locSel.value = match.value;
+        }
+        if (Array.isArray(loc.coordenadas_wgs84) && loc.coordenadas_wgs84.length === 2) {
+          selectedLon = Number(loc.coordenadas_wgs84[0]);
+          selectedLat = Number(loc.coordenadas_wgs84[1]);
+        }
+        setCaptureMode('ageb_or_locality');
+      } else if (mode === 'point_buffer' || mode === 'import_file') {
+        pointsList = Array.isArray(loc.puntos_multiples)
+          ? loc.puntos_multiples.map((p, i) => ({ name: p.name || `Punto ${i + 1}`, lon: Number(p.lon), lat: Number(p.lat) }))
+          : [];
+        if (pointsList.length === 0 && Array.isArray(loc.coordenadas_wgs84) && loc.coordenadas_wgs84.length === 2) {
+          pointsList = [{ name: 'Punto 1', lon: Number(loc.coordenadas_wgs84[0]), lat: Number(loc.coordenadas_wgs84[1]) }];
+        }
+        setCaptureMode(mode);
+        if (pointsList.length > 0) fitPointsBounds();
+      } else if (mode === 'line') {
+        lineVertices = (loc.line_geojson && Array.isArray(loc.line_geojson.coordinates))
+          ? loc.line_geojson.coordinates.map(c => [Number(c[0]), Number(c[1])])
+          : [];
+        setCaptureMode('line');
+        if (lineVertices.length > 0) fitCoordsBounds(lineVertices);
+      } else if (mode === 'polygon') {
+        let ring = (loc.polygon_geojson && Array.isArray(loc.polygon_geojson.coordinates) && Array.isArray(loc.polygon_geojson.coordinates[0]))
+          ? loc.polygon_geojson.coordinates[0].map(c => [Number(c[0]), Number(c[1])])
+          : [];
+        if (ring.length > 3 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) {
+          ring = ring.slice(0, -1);
+        }
+        polygonVertices = ring;
+        setCaptureMode('polygon');
+        if (polygonVertices.length > 0) fitCoordsBounds(polygonVertices);
+      }
+
+      const ml = data.marco_logico;
+      document.getElementById('mlProblema').value = ml ? (ml.problema || '') : '';
+      document.getElementById('mlProducto').value = ml ? (ml.producto || '') : '';
+      document.getElementById('mlResultado').value = ml ? (ml.resultado_outcome || '') : '';
+
+      const dims = data.autoevaluacion_7_dimensiones;
+      const justs = data.justificaciones_7_dimensiones;
+      const dimIds = [['dimP', 'P_Patrimonio'], ['dimR', 'R_Riesgos'], ['dimE', 'E_Ecosistema'], ['dimS', 'S_Servicios'], ['dimU', 'U_Uso_Suelo'], ['dimM', 'M_Movilidad'], ['dimEco', 'E_Economia']];
+      dimIds.forEach(([elId, key]) => {
+        document.getElementById(elId).value = dims && dims[key] ? dims[key] : '';
+        document.getElementById(`${elId}Just`).value = justs && justs[key] ? justs[key] : '';
+      });
+
+      const hasPresume = Boolean((ml && (ml.problema || ml.producto || ml.resultado_outcome)) || (dims && Object.values(dims).some(Boolean)) || (justs && Object.values(justs).some(Boolean)));
+      if (hasPresume) setStageMode('completa');
+      goToStep(2);
+      const st = document.getElementById('geoStatus');
+      st.classList.remove('warn');
+      st.textContent = `Expediente cargado: ${data.nombre_proyecto || 'Proyecto'} (${data.municipio || ''}).`;
+    }
+
     function handleFileImport(evt) {
       const file = evt.target.files[0];
       if (!file) return;
@@ -1023,6 +1287,10 @@
         try {
           if (nameLower.endsWith('.json') || nameLower.endsWith('.geojson')) {
             const gj = JSON.parse(text);
+            if (gj && (gj.esquema_version || gj.localizacion_espacial)) {
+              loadExpedienteJSON(gj);
+              return;
+            }
             const feats = gj.type === 'FeatureCollection' ? gj.features : (gj.type === 'Feature' ? [gj] : []);
             const pts = [];
             feats.forEach((f, idx) => {
@@ -1095,49 +1363,57 @@
     }
 
     function goToStep(step) {
-      currentStep = step;
+      const maxStep = stageMode === 'geo' ? 2 : 4;
+      currentStep = Math.min(Math.max(1, step), maxStep);
       document.querySelectorAll('.step-section').forEach(s => s.classList.remove('active'));
-      document.getElementById(`step-${step}`).classList.add('active');
+      document.getElementById(`step-${currentStep}`).classList.add('active');
 
       const grid = document.getElementById('mainGrid');
-      if (step === 1) {
-        grid.classList.remove('with-map');
-      } else {
+      if (currentStep === 2) {
         grid.classList.add('with-map');
         setTimeout(() => {
           if (map) {
             map.resize();
-            if (step === 2 && currentMun && pointsList.length === 0 && polygonVertices.length === 0) {
+            if (currentMun && pointsList.length === 0 && lineVertices.length === 0 && polygonVertices.length === 0) {
               map.flyTo({ center: [currentMun.lon, currentMun.lat], zoom: 12.6 });
             }
           }
         }, 60);
+      } else {
+        grid.classList.remove('with-map');
       }
 
       document.querySelectorAll('.step-chip').forEach(c => {
         const s = Number(c.dataset.step);
         c.classList.remove('active', 'done');
-        if (s === step) c.classList.add('active');
-        else if (s < step) c.classList.add('done');
+        if (s === currentStep) c.classList.add('active');
+        else if (s < currentStep) c.classList.add('done');
       });
 
-      document.getElementById('stepCounter').textContent = `Paso ${step} de 4`;
-      document.getElementById('btnPrev').style.visibility = step === 1 ? 'hidden' : 'visible';
-      document.getElementById('btnNext').style.display = step === 4 ? 'none' : 'inline-flex';
+      document.getElementById('stepCounter').textContent = `Paso ${currentStep} de ${maxStep}`;
+      document.getElementById('btnPrev').style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+      document.getElementById('btnNext').style.display = currentStep >= maxStep ? 'none' : 'inline-flex';
     }
 
-    function nextStep() { if (currentStep < 4) goToStep(currentStep + 1); }
+    function nextStep() {
+      const maxStep = stageMode === 'geo' ? 2 : 4;
+      if (currentStep < maxStep) goToStep(currentStep + 1);
+    }
     function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
 
-    function buildPayload() {
+    function buildPayload(targetStage) {
+      const isGeoOnly = (targetStage || stageMode) === 'geo';
       const tip = document.getElementById('projTipologia').value;
       const locSelText = document.getElementById('locSelect').selectedOptions[0]?.textContent || currentMun.municipio;
       let coordsMain = [selectedLon, selectedLat];
       if ((captureMode === 'point_buffer' || captureMode === 'import_file') && pointsList.length > 0) {
         coordsMain = [pointsList[0].lon, pointsList[0].lat];
+      } else if (captureMode === 'line' && lineVertices.length > 0) {
+        coordsMain = [lineVertices[0][0], lineVertices[0][1]];
       }
       return {
         esquema_version: 'presume_github_pages_v2',
+        estado_expediente: isGeoOnly ? 'georreferenciacion' : 'completo',
         fecha_registro: new Date().toISOString(),
         cvegeo: currentMun.cvegeo,
         municipio: currentMun.municipio,
@@ -1150,16 +1426,19 @@
           coordenadas_wgs84: coordsMain,
           puntos_multiples: (captureMode === 'point_buffer' || captureMode === 'import_file') ? pointsList : [],
           localidad_referencia: locSelText,
+          line_geojson: captureMode === 'line' && lineVertices.length >= 2
+            ? { type: 'LineString', coordinates: lineVertices }
+            : null,
           polygon_geojson: captureMode === 'polygon' && polygonVertices.length >= 3
             ? { type: 'Polygon', coordinates: [[...polygonVertices, polygonVertices[0]]] }
             : null
         },
-        marco_logico: {
+        marco_logico: isGeoOnly ? null : {
           problema: document.getElementById('mlProblema').value.trim(),
           producto: document.getElementById('mlProducto').value.trim(),
           resultado_outcome: document.getElementById('mlResultado').value.trim()
         },
-        autoevaluacion_7_dimensiones: {
+        autoevaluacion_7_dimensiones: isGeoOnly ? null : {
           P_Patrimonio: document.getElementById('dimP').value,
           R_Riesgos: document.getElementById('dimR').value,
           E_Ecosistema: document.getElementById('dimE').value,
@@ -1167,31 +1446,87 @@
           U_Uso_Suelo: document.getElementById('dimU').value,
           M_Movilidad: document.getElementById('dimM').value,
           E_Economia: document.getElementById('dimEco').value
+        },
+        justificaciones_7_dimensiones: isGeoOnly ? null : {
+          P_Patrimonio: document.getElementById('dimPJust').value.trim(),
+          R_Riesgos: document.getElementById('dimRJust').value.trim(),
+          E_Ecosistema: document.getElementById('dimEJust').value.trim(),
+          S_Servicios: document.getElementById('dimSJust').value.trim(),
+          U_Uso_Suelo: document.getElementById('dimUJust').value.trim(),
+          M_Movilidad: document.getElementById('dimMJust').value.trim(),
+          E_Economia: document.getElementById('dimEcoJust').value.trim()
         }
       };
     }
 
-    function downloadExpediente() {
-      const data = buildPayload();
+    function slugifyProjectName(name) {
+      return (name || 'proyecto')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 28) || 'proyecto';
+    }
+
+    function downloadExpediente(targetStage) {
+      const projNameVal = document.getElementById('projName').value.trim();
+      if (!projNameVal) {
+        alert('Por favor ingresa el nombre oficial del proyecto en el Paso 1 antes de descargar.');
+        goToStep(1);
+        document.getElementById('projName').focus();
+        return;
+      }
+      if ((captureMode === 'point_buffer' || captureMode === 'import_file') && pointsList.length === 0) {
+        alert('Agrega al menos un punto en el Paso 2 antes de descargar.');
+        goToStep(2);
+        return;
+      }
+      if (captureMode === 'line' && lineVertices.length < 2) {
+        alert('Traza una línea con al menos 2 vértices en el Paso 2 antes de descargar.');
+        goToStep(2);
+        return;
+      }
+      if (captureMode === 'polygon' && polygonVertices.length < 3) {
+        alert('Dibuja un polígono con al menos 3 vértices en el Paso 2 antes de descargar.');
+        goToStep(2);
+        return;
+      }
+
+      const isGeoOnly = (targetStage || stageMode) === 'geo';
+      const data = buildPayload(isGeoOnly ? 'geo' : 'completa');
+      const slug = slugifyProjectName(data.nombre_proyecto);
+      const filename = `presume_${data.cvegeo}_${slug}_${isGeoOnly ? 'geo' : 'completo'}.json`;
+
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `presume_${data.cvegeo}_proyecto.json`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
 
-      const msg = document.getElementById('downloadMsg');
-      msg.style.display = 'block';
-      msg.textContent = `¡Listo! Se descargó presume_${data.cvegeo}_proyecto.json.`;
+      const msgEl = document.getElementById(isGeoOnly ? 'downloadMsgGeo' : 'downloadMsg');
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        msgEl.classList.remove('warn');
+        msgEl.textContent = `¡Listo! Se descargó ${filename}.`;
+      }
     }
 
     function copySummaryToClipboard() {
-      const d = buildPayload();
+      const d = buildPayload('completa');
       const nPts = d.localizacion_espacial.puntos_multiples.length;
-      const txt = `PRESUME | ${d.municipio} (${d.cvegeo})\nProyecto: ${d.nombre_proyecto}\nModalidad: ${d.localizacion_espacial.modalidad_captura} | Puntos: ${nPts || 1}\nProblema: ${d.marco_logico.problema}\nProducto: ${d.marco_logico.producto}\nResultado: ${d.marco_logico.resultado_outcome}`;
+      const geomLabel = d.localizacion_espacial.line_geojson
+        ? `Línea (${d.localizacion_espacial.line_geojson.coordinates.length} vértices)`
+        : d.localizacion_espacial.polygon_geojson
+          ? `Polígono (${d.localizacion_espacial.polygon_geojson.coordinates[0].length - 1} vértices)`
+          : `Puntos: ${nPts || 1}`;
+      const mlText = d.marco_logico
+        ? `\nProblema: ${d.marco_logico.problema}\nProducto: ${d.marco_logico.producto}\nResultado: ${d.marco_logico.resultado_outcome}`
+        : '';
+      const txt = `PRESUME | ${d.municipio} (${d.cvegeo})\nProyecto: ${d.nombre_proyecto}\nModalidad: ${d.localizacion_espacial.modalidad_captura} | ${geomLabel}${mlText}`;
       navigator.clipboard.writeText(txt).then(() => {
         const msg = document.getElementById('downloadMsg');
         msg.style.display = 'block';
