@@ -561,15 +561,15 @@
 
           <div id="geoStageActions" style="display:none; margin-top:12px;">
             <button type="button" class="btn btn-primary btn-block" onclick="copyCourseboxPayload('geo')">
-              Copiar para Coursebox (resumen + JSON)
+              Copiar resumen de texto para pegar en la plataforma de e-learning
             </button>
             <button type="button" class="btn btn-teal btn-block" onclick="downloadExpediente('geo')">
-              Descargar georreferencia (.json)
+              Descargar expediente (.json)
             </button>
             <div id="downloadMsgGeo" class="geo-status" style="display:none;"></div>
             <div id="manualCopyBoxGeo" style="display:none; margin-top:8px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Texto listo para pegar en Coursebox</span>
+                <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Texto listo para pegar en la plataforma de e-learning</span>
                 <button type="button" class="btn btn-sm" onclick="selectManualCopy('manualCopyTextGeo')">Seleccionar todo</button>
               </div>
               <textarea id="manualCopyTextGeo" readonly style="min-height:110px; font-family:monospace; font-size:0.74rem;"></textarea>
@@ -684,15 +684,15 @@
           </div>
 
           <button type="button" class="btn btn-primary btn-block" onclick="copyCourseboxPayload('completa')">
-            Copiar para Coursebox (resumen + JSON)
+            Copiar resumen de texto para pegar en la plataforma de e-learning
           </button>
           <button type="button" class="btn btn-teal btn-block" onclick="downloadExpediente('completa')">
-            Descargar Expediente (.json)
+            Descargar expediente (.json)
           </button>
           <div id="downloadMsg" class="geo-status" style="display:none;"></div>
           <div id="manualCopyBox" style="display:none; margin-top:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Texto listo para pegar en Coursebox</span>
+              <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Texto listo para pegar en la plataforma de e-learning</span>
               <button type="button" class="btn btn-sm" onclick="selectManualCopy('manualCopyText')">Seleccionar todo</button>
             </div>
             <textarea id="manualCopyText" readonly style="min-height:130px; font-family:monospace; font-size:0.74rem;"></textarea>
@@ -1559,7 +1559,7 @@
           : `Puntos: ${nPts || 1}`;
 
       const lines = [
-        'HERRAMIENTA DE AUTOEVALUACIÓN PRESUME — ENTREGA COURSEBOX',
+        'HERRAMIENTA DE AUTOEVALUACIÓN PRESUME — RESUMEN DE ENTREGA',
         `Municipio: ${data.municipio} (${data.cvegeo})`,
         `Proyecto: ${data.nombre_proyecto}`,
         `Tipo de proyecto: ${getSelectedLabel('projTipologia')}`,
@@ -1663,7 +1663,7 @@
         msgEl.style.display = 'block';
         if (ok) {
           msgEl.classList.remove('warn');
-          msgEl.innerHTML = `¡Copiado al portapapeles! (${txt.length.toLocaleString('es-MX')} caracteres). Ahora pégalo en el campo de texto de Coursebox. <button type="button" onclick="toggleManualCopyBox('${boxId}')" style="background:none;border:none;color:inherit;text-decoration:underline;font-weight:700;cursor:pointer;padding:0;margin-left:4px;">Ver o copiar manualmente</button>`;
+          msgEl.innerHTML = `¡Copiado al portapapeles! (${txt.length.toLocaleString('es-MX')} caracteres). Ahora pégalo en el campo de texto de la plataforma de e-learning. <button type="button" onclick="toggleManualCopyBox('${boxId}')" style="background:none;border:none;color:inherit;text-decoration:underline;font-weight:700;cursor:pointer;padding:0;margin-left:4px;">Ver o copiar manualmente</button>`;
         } else {
           msgEl.classList.add('warn');
           msgEl.textContent = 'Tu navegador bloqueó el copiado automático. Usa el recuadro de abajo y presiona Ctrl+C (o Cmd+C) para copiarlo.';
