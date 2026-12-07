@@ -560,10 +560,20 @@
           </div>
 
           <div id="geoStageActions" style="display:none; margin-top:12px;">
-            <button type="button" class="btn btn-primary btn-block" onclick="downloadExpediente('geo')">
-              Descargar georreferencia (.json) para Coursebox
+            <button type="button" class="btn btn-primary btn-block" onclick="copyCourseboxPayload('geo')">
+              Copiar para Coursebox (resumen + JSON)
+            </button>
+            <button type="button" class="btn btn-teal btn-block" onclick="downloadExpediente('geo')">
+              Descargar georreferencia (.json)
             </button>
             <div id="downloadMsgGeo" class="geo-status" style="display:none;"></div>
+            <div id="manualCopyBoxGeo" style="display:none; margin-top:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Texto listo para pegar en Coursebox</span>
+                <button type="button" class="btn btn-sm" onclick="selectManualCopy('manualCopyTextGeo')">Seleccionar todo</button>
+              </div>
+              <textarea id="manualCopyTextGeo" readonly style="min-height:110px; font-family:monospace; font-size:0.74rem;"></textarea>
+            </div>
           </div>
         </section>
 
@@ -673,13 +683,20 @@
             <textarea id="dimEcoJust" maxlength="400" placeholder="Justifica brevemente tu respuesta (ej. área responsable o presupuesto operativo)..."></textarea>
           </div>
 
-          <button type="button" class="btn btn-primary btn-block" onclick="downloadExpediente('completa')">
+          <button type="button" class="btn btn-primary btn-block" onclick="copyCourseboxPayload('completa')">
+            Copiar para Coursebox (resumen + JSON)
+          </button>
+          <button type="button" class="btn btn-teal btn-block" onclick="downloadExpediente('completa')">
             Descargar Expediente (.json)
           </button>
-          <button type="button" class="btn btn-teal btn-block" onclick="copySummaryToClipboard()">
-            Copiar resumen de texto al portapapeles
-          </button>
           <div id="downloadMsg" class="geo-status" style="display:none;"></div>
+          <div id="manualCopyBox" style="display:none; margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Texto listo para pegar en Coursebox</span>
+              <button type="button" class="btn btn-sm" onclick="selectManualCopy('manualCopyText')">Seleccionar todo</button>
+            </div>
+            <textarea id="manualCopyText" readonly style="min-height:130px; font-family:monospace; font-size:0.74rem;"></textarea>
+          </div>
         </section>
       </div>
 
@@ -1468,29 +1485,196 @@
         .slice(0, 28) || 'proyecto';
     }
 
-    function downloadExpediente(targetStage) {
+    function validateBeforeExport() {
       const projNameVal = document.getElementById('projName').value.trim();
       if (!projNameVal) {
-        alert('Por favor ingresa el nombre oficial del proyecto en el Paso 1 antes de descargar.');
+        alert('Por favor ingresa el nombre oficial del proyecto en el Paso 1 antes de continuar.');
         goToStep(1);
         document.getElementById('projName').focus();
-        return;
+        return false;
       }
       if ((captureMode === 'point_buffer' || captureMode === 'import_file') && pointsList.length === 0) {
-        alert('Agrega al menos un punto en el Paso 2 antes de descargar.');
+        alert('Agrega al menos un punto en el Paso 2 antes de continuar.');
         goToStep(2);
-        return;
+        return false;
       }
       if (captureMode === 'line' && lineVertices.length < 2) {
-        alert('Traza una línea con al menos 2 vértices en el Paso 2 antes de descargar.');
+        alert('Traza una línea con al menos 2 vértices en el Paso 2 antes de continuar.');
         goToStep(2);
-        return;
+        return false;
       }
       if (captureMode === 'polygon' && polygonVertices.length < 3) {
-        alert('Dibuja un polígono con al menos 3 vértices en el Paso 2 antes de descargar.');
+        alert('Dibuja un polígono con al menos 3 vértices en el Paso 2 antes de continuar.');
         goToStep(2);
-        return;
+        return false;
       }
+      return true;
+    }
+
+    function roundCoord(val) {
+      return typeof val === 'number' && Number.isFinite(val) ? Math.round(val * 1e6) / 1e6 : val;
+    }
+
+    function buildCompactPayload(targetStage) {
+      const data = buildPayload(targetStage);
+      const loc = data.localizacion_espacial;
+      if (Array.isArray(loc.coordenadas_wgs84)) {
+        loc.coordenadas_wgs84 = loc.coordenadas_wgs84.map(roundCoord);
+      }
+      if (Array.isArray(loc.puntos_multiples) && loc.puntos_multiples.length > 0) {
+        loc.puntos_multiples = loc.puntos_multiples.map(pt => ({
+          ...pt,
+          lon: roundCoord(pt.lon),
+          lat: roundCoord(pt.lat)
+        }));
+      }
+      if (loc.line_geojson && Array.isArray(loc.line_geojson.coordinates)) {
+        loc.line_geojson = {
+          ...loc.line_geojson,
+          coordinates: loc.line_geojson.coordinates.map(c => c.map(roundCoord))
+        };
+      }
+      if (loc.polygon_geojson && Array.isArray(loc.polygon_geojson.coordinates)) {
+        loc.polygon_geojson = {
+          ...loc.polygon_geojson,
+          coordinates: loc.polygon_geojson.coordinates.map(ring => ring.map(c => c.map(roundCoord)))
+        };
+      }
+      return data;
+    }
+
+    function getSelectedLabel(selectId) {
+      const el = document.getElementById(selectId);
+      if (!el || !el.value) return 'Sin seleccionar';
+      return el.selectedOptions[0]?.textContent?.trim() || el.value;
+    }
+
+    function formatCourseboxText(data) {
+      const loc = data.localizacion_espacial;
+      const nPts = loc.puntos_multiples.length;
+      const geomLabel = loc.line_geojson
+        ? `Línea (${loc.line_geojson.coordinates.length} vértices)`
+        : loc.polygon_geojson
+          ? `Polígono (${loc.polygon_geojson.coordinates[0].length - 1} vértices)`
+          : `Puntos: ${nPts || 1}`;
+
+      const lines = [
+        'HERRAMIENTA DE AUTOEVALUACIÓN PRESUME — ENTREGA COURSEBOX',
+        `Municipio: ${data.municipio} (${data.cvegeo})`,
+        `Proyecto: ${data.nombre_proyecto}`,
+        `Tipo de proyecto: ${getSelectedLabel('projTipologia')}`,
+        `Estatus: ${getSelectedLabel('projEstatus')}`,
+        `Etapa: ${data.estado_expediente === 'georreferenciacion' ? 'Solo ubicación (Etapa 2)' : 'Expediente completo (Etapa 3)'}`,
+        `Ubicación: ${loc.modalidad_captura} | ${geomLabel} | Referencia: ${loc.localidad_referencia}`
+      ];
+
+      if (data.marco_logico) {
+        lines.push(
+          '',
+          'CADENA DE VALOR PÚBLICO',
+          `- Problema: ${data.marco_logico.problema || 'Sin capturar'}`,
+          `- Producto: ${data.marco_logico.producto || 'Sin capturar'}`,
+          `- Resultado: ${data.marco_logico.resultado_outcome || 'Sin capturar'}`
+        );
+      }
+
+      if (data.autoevaluacion_7_dimensiones) {
+        const dims = [
+          ['P - Patrimonio e imagen urbana', 'dimP', data.justificaciones_7_dimensiones?.P_Patrimonio],
+          ['R - Riesgos y seguridad física', 'dimR', data.justificaciones_7_dimensiones?.R_Riesgos],
+          ['E - Ecosistema y arbolado', 'dimE', data.justificaciones_7_dimensiones?.E_Ecosistema],
+          ['S - Servicios e infraestructura', 'dimS', data.justificaciones_7_dimensiones?.S_Servicios],
+          ['U - Uso de suelo', 'dimU', data.justificaciones_7_dimensiones?.U_Uso_Suelo],
+          ['M - Movilidad y accesibilidad', 'dimM', data.justificaciones_7_dimensiones?.M_Movilidad],
+          ['E - Economía y mantenimiento', 'dimEco', data.justificaciones_7_dimensiones?.E_Economia]
+        ];
+        lines.push('', 'AUTOEVALUACIÓN EN LAS 7 DIMENSIONES PRESUME');
+        dims.forEach(([label, selId, just]) => {
+          const justSuffix = just ? ` | Justificación: ${just}` : '';
+          lines.push(`- ${label}: ${getSelectedLabel(selId)}${justSuffix}`);
+        });
+      }
+
+      lines.push(
+        '',
+        '===PRESUME_JSON_INICIO===',
+        JSON.stringify(data),
+        '===PRESUME_JSON_FIN===' 
+      );
+      return lines.join('\n');
+    }
+
+    function copyTextWithFallback(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopyText(text));
+      }
+      return Promise.resolve(fallbackCopyText(text));
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function toggleManualCopyBox(boxId) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function selectManualCopy(textareaId) {
+      const ta = document.getElementById(textareaId);
+      if (!ta) return;
+      ta.focus();
+      ta.select();
+    }
+
+    function copyCourseboxPayload(targetStage) {
+      if (!validateBeforeExport()) return;
+      const isGeoOnly = (targetStage || stageMode) === 'geo';
+      const data = buildCompactPayload(isGeoOnly ? 'geo' : 'completa');
+      const txt = formatCourseboxText(data);
+
+      const msgId = isGeoOnly ? 'downloadMsgGeo' : 'downloadMsg';
+      const boxId = isGeoOnly ? 'manualCopyBoxGeo' : 'manualCopyBox';
+      const taId = isGeoOnly ? 'manualCopyTextGeo' : 'manualCopyText';
+
+      const ta = document.getElementById(taId);
+      const box = document.getElementById(boxId);
+      const msgEl = document.getElementById(msgId);
+      if (ta) ta.value = txt;
+
+      copyTextWithFallback(txt).then(ok => {
+        if (!msgEl) return;
+        msgEl.style.display = 'block';
+        if (ok) {
+          msgEl.classList.remove('warn');
+          msgEl.innerHTML = `¡Copiado al portapapeles! (${txt.length.toLocaleString('es-MX')} caracteres). Ahora pégalo en el campo de texto de Coursebox. <button type="button" onclick="toggleManualCopyBox('${boxId}')" style="background:none;border:none;color:inherit;text-decoration:underline;font-weight:700;cursor:pointer;padding:0;margin-left:4px;">Ver o copiar manualmente</button>`;
+        } else {
+          msgEl.classList.add('warn');
+          msgEl.textContent = 'Tu navegador bloqueó el copiado automático. Usa el recuadro de abajo y presiona Ctrl+C (o Cmd+C) para copiarlo.';
+          if (box) box.style.display = 'block';
+          selectManualCopy(taId);
+        }
+      });
+    }
+
+    function downloadExpediente(targetStage) {
+      if (!validateBeforeExport()) return;
 
       const isGeoOnly = (targetStage || stageMode) === 'geo';
       const data = buildPayload(isGeoOnly ? 'geo' : 'completa');
@@ -1516,22 +1700,7 @@
     }
 
     function copySummaryToClipboard() {
-      const d = buildPayload('completa');
-      const nPts = d.localizacion_espacial.puntos_multiples.length;
-      const geomLabel = d.localizacion_espacial.line_geojson
-        ? `Línea (${d.localizacion_espacial.line_geojson.coordinates.length} vértices)`
-        : d.localizacion_espacial.polygon_geojson
-          ? `Polígono (${d.localizacion_espacial.polygon_geojson.coordinates[0].length - 1} vértices)`
-          : `Puntos: ${nPts || 1}`;
-      const mlText = d.marco_logico
-        ? `\nProblema: ${d.marco_logico.problema}\nProducto: ${d.marco_logico.producto}\nResultado: ${d.marco_logico.resultado_outcome}`
-        : '';
-      const txt = `PRESUME | ${d.municipio} (${d.cvegeo})\nProyecto: ${d.nombre_proyecto}\nModalidad: ${d.localizacion_espacial.modalidad_captura} | ${geomLabel}${mlText}`;
-      navigator.clipboard.writeText(txt).then(() => {
-        const msg = document.getElementById('downloadMsg');
-        msg.style.display = 'block';
-        msg.textContent = 'Resumen copiado al portapapeles.';
-      });
+      copyCourseboxPayload('completa');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
